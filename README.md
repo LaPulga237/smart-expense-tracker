@@ -45,20 +45,6 @@ FinTrack AI is a full-stack personal finance management web application built wi
     utils/                      # Formatting helpers and unit tests
 ```
 
-## Environment Variables
-
-Copy `.env.example` to `.env` and configure:
-
-```env
-GEMINI_API_KEY="YOUR_GEMINI_API_KEY"
-APP_URL="http://localhost:3000"
-MONGODB_URI="mongodb+srv://<user>:<password>@<cluster>.mongodb.net/fintrack"
-```
-
-- When `MONGODB_URI` is configured, all collections are persisted in MongoDB Atlas via Mongoose.
-- When `MONGODB_URI` is empty, the server uses an atomic local file store at `.data/fintrack-store.json` so preview and testing work immediately without external setup.
-- Optional: set `JWT_SECRET` in production deployments so sessions survive server restarts.
-
 ## Development Commands
 
 ```bash
