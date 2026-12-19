@@ -4,8 +4,14 @@ import { env } from './env';
 export type DbMode = 'mongodb' | 'local';
 
 let activeMode: DbMode = 'local';
+let connectPromise: Promise<DbMode> | null = null;
+let lastFailureAt = 0;
+const FAILED_RETRY_COOLDOWN_MS = 30_000;
 
 export function getDbMode(): DbMode {
+  if (activeMode === 'mongodb' && mongoose.connection.readyState !== 1) {
+    activeMode = 'local';
+  }
   return activeMode;
 }
 
@@ -51,34 +57,63 @@ export function validateMongoUri(uri: string): { valid: boolean; reason?: string
 }
 
 export async function connectDatabase(): Promise<DbMode> {
+  // Reuse active connection across warm serverless invocations
+  if (mongoose.connection.readyState === 1) {
+    activeMode = 'mongodb';
+    return activeMode;
+  }
+
+  // Share an in-flight connection attempt across concurrent cold-start requests
+  if (connectPromise) {
+    return connectPromise;
+  }
+
   const uri = normalizeMongoUri(env.MONGODB_URI);
   const check = validateMongoUri(uri);
 
   if (!check.valid) {
     activeMode = 'local';
-    if (uri) {
+    if (uri && lastFailureAt === 0) {
       console.warn(
         `[DB] ${check.reason} Using server-side persistent local store until a valid MongoDB Atlas URI is configured.`
       );
-    } else {
+      lastFailureAt = Date.now();
+    } else if (!uri && lastFailureAt === 0) {
       console.log('[DB] MONGODB_URI not set — running with server-side persistent local store.');
+      lastFailureAt = Date.now();
     }
     return activeMode;
   }
 
-  try {
-    await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 5000,
-    });
-    activeMode = 'mongodb';
-    console.log('[DB] Connected to MongoDB via Mongoose.');
-    return activeMode;
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+  // Avoid stalling every request for serverSelectionTimeoutMS when Atlas is unreachable
+  if (lastFailureAt > 0 && Date.now() - lastFailureAt < FAILED_RETRY_COOLDOWN_MS) {
     activeMode = 'local';
-    console.warn(
-      `[DB] Could not connect to MongoDB Atlas (${message}). Using server-side persistent local store. Verify your URI format, URL-encoded password, and MongoDB Atlas IP access list.`
-    );
     return activeMode;
   }
+
+  connectPromise = mongoose
+    .connect(uri, {
+      serverSelectionTimeoutMS: 5000,
+      maxPoolSize: 10,
+    })
+    .then(() => {
+      activeMode = 'mongodb';
+      lastFailureAt = 0;
+      console.log('[DB] Connected to MongoDB via Mongoose.');
+      return activeMode;
+    })
+    .catch((err) => {
+      const message = err instanceof Error ? err.message : String(err);
+      activeMode = 'local';
+      lastFailureAt = Date.now();
+      console.warn(
+        `[DB] Could not connect to MongoDB Atlas (${message}). Using server-side persistent local store. Verify your URI format, URL-encoded password, and MongoDB Atlas IP access list.`
+      );
+      return activeMode;
+    })
+    .finally(() => {
+      connectPromise = null;
+    });
+
+  return connectPromise;
 }

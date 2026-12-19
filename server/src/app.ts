@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
+import { connectDatabase } from './config/db';
 import { csrfProtection } from './middleware/auth';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import apiRoutes from './routes';
@@ -37,6 +38,16 @@ export function createApp() {
       message: { error: 'Rate limit exceeded. Please try again in a moment.' },
     })
   );
+
+  // Ensure MongoDB connection is initialized in serverless environments (no-op once connected)
+  app.use('/api', async (_req, _res, next) => {
+    try {
+      await connectDatabase();
+      next();
+    } catch (err) {
+      next(err);
+    }
+  });
 
   app.use('/api', csrfProtection, apiRoutes);
   app.use('/api/*', notFoundHandler);

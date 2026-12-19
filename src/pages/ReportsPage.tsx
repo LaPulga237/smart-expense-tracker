@@ -14,7 +14,7 @@ import {
   YAxis,
 } from 'recharts';
 import { BarChart3, Download, Printer } from 'lucide-react';
-import { api } from '../services/api';
+import { api, apiUrl } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { ChartTooltip } from '../components/ChartTooltip';
@@ -67,7 +67,7 @@ export function ReportsPage({ refreshKey }: ReportsPageProps) {
 
   async function handleExportCsv() {
     try {
-      const res = await fetch(`/api/reports/export/csv?year=${year}&currency=${currency}`, {
+      const res = await fetch(apiUrl(`/api/reports/export/csv?year=${year}&currency=${currency}`), {
         credentials: 'include',
         headers: { 'X-Requested-With': 'FinTrack-Client' },
       });

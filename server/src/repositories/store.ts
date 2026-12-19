@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import mongoose from 'mongoose';
 import { getDbMode } from '../config/db';
@@ -38,7 +39,7 @@ interface LocalDatabase {
   aiMessages: AiMessageRecord[];
 }
 
-const LOCAL_DB_DIR = path.resolve(process.cwd(), '.data');
+const LOCAL_DB_DIR = path.resolve(process.env.VERCEL ? os.tmpdir() : process.cwd(), '.data');
 const LOCAL_DB_PATH = path.resolve(LOCAL_DB_DIR, 'fintrack-store.json');
 
 function emptyDb(): LocalDatabase {
