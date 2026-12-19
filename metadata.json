@@ -1,0 +1,6 @@
+{
+  "name": "FinTrack AI",
+  "description": "Full-stack personal finance management system with budgeting, savings goals, analytics, and a Gemini-powered financial assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
