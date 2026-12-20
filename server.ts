@@ -1,15 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
-import { createServer as createViteServer } from 'vite';
 import { connectDatabase } from './server/src/config/db';
 import { env } from './server/src/config/env';
-import { createApp } from './server/src/app';
+import app from './server/src/app';
 
 async function startServer() {
   await connectDatabase();
-
-  const app = createApp();
 
   if (env.IS_PROD) {
     const distDir = path.resolve(process.cwd(), 'dist');
@@ -23,6 +20,8 @@ async function startServer() {
       }
     });
   } else {
+    // Load Vite dynamically so production/serverless environments never import dev middleware.
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
@@ -38,7 +37,12 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('[FinTrack AI] Failed to start server:', err);
-  process.exit(1);
-});
+// Skip calling app.listen() / express.static() when loaded by Vercel's Express runtime.
+if (!process.env.VERCEL) {
+  startServer().catch((err) => {
+    console.error('[FinTrack AI] Failed to start server:', err);
+    process.exit(1);
+  });
+}
+
+export default app;

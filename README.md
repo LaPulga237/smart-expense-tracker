@@ -52,8 +52,8 @@ npm install      # Install dependencies
 npm run dev      # Start full-stack Express + Vite server on port 3000
 npm test         # Run pure calculation and formatting unit tests
 npm run lint     # Type-check with TypeScript
-npm run build    # Build Vite client and bundle server to dist/server.js
-npm start        # Run production bundle (dist/server.js)
+npm run build    # Build Vite client (dist/), server (dist-server/server.js), and Vercel API (api/index.js)
+npm start        # Run standalone production server (dist-server/server.js)
 ```
 
 ## REST API Overview
