@@ -3,6 +3,11 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "dist-server/api.js"
+    }
+  },
   "rewrites": [
     {
       "source": "/api/(.*)",
